@@ -1,8 +1,19 @@
 #[path = "../examples/support/mod.rs"]
 mod support;
 use native_retroflux_p8::Core;
-use retroflux_sdk::Content;
+use retroflux_sdk::{Content, Emulator};
 use retroflux_test_host::TestHost;
+
+#[test]
+fn sdk_rejects_missing_content_and_unknown_clock_settings() {
+    // Exercise the adapter itself, not the host's preflight checks.
+    assert!(Core::load(Content::None).is_err());
+    let png = support::cart(b"cls(8)");
+    let mut core = Core::load(Content::Bytes(&png)).unwrap();
+    assert!(core.set_option("pico_audio_clock", "fast").is_err());
+    assert!(core.set_option("unknown", "paced").is_err());
+    core.set_option("pico_audio_clock", "standard").unwrap();
+}
 
 #[test]
 fn music_fade_out_releases_on_the_next_elapsed_step() {

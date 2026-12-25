@@ -14,8 +14,9 @@ const DRAW: &[u8] = b"function _init() cls(8) end function _draw() pset(1,0,7) e
 fn palette_tables_wrap_numeric_keys_including_the_sixteenth_entry() {
     let mut host = load(
         br#"
-        pal({[16]=7,[17]=9,[-1]=7})
-        if peek(0x5f00)==23 and peek(0x5f01)==9 and peek(0x5f0f)==7 then cls(8) end
+        pal({[16]=7,[17]=9,[-1]=7,ignored=3})
+        assert(peek(0x5f01)==9 and pal(1,6)==9)
+        if peek(0x5f00)==23 and peek(0x5f01)==6 and peek(0x5f0f)==7 then cls(8) end
     "#,
     );
     host.run_frames(2).unwrap();
@@ -473,6 +474,12 @@ fn vector_arithmetic_dispatches_left_and_right_metamethods() {
         &host.video.last_frame().unwrap().data[..2],
         &0xf809_u16.to_ne_bytes()
     );
+}
+
+#[test]
+fn empty_print_advances_the_cursor_without_changing_its_column() {
+    let mut host = load(b"cursor(7,9) assert(print()==7) assert(@0x5f26==7 and @0x5f27==15)");
+    host.run_frames(2).unwrap();
 }
 
 #[test]

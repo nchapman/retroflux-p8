@@ -38,8 +38,12 @@ run = "cargo deny --locked --workspace --all-features check"
 
 [tasks.coverage]
 depends = ["lock"]
-description = "Report native library and integration coverage (requires cargo-llvm-cov)"
-run = "cargo llvm-cov --locked -p retroflux-p8 --lib --tests"
+description = "Check native coverage floors (requires cargo-llvm-cov)"
+run = """
+cargo llvm-cov --locked -p retroflux-p8 --lib --tests \\
+    --fail-under-lines 95 --fail-under-file-lines 90 \\
+    --fail-under-functions 98 --fail-under-regions 92
+"""
 
 [tasks."bench:native"]
 depends = ["lock"]
