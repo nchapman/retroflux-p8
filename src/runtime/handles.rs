@@ -113,6 +113,25 @@ mod tests {
     use super::*;
 
     #[test]
+    fn pressure_counts_reusable_holes_even_at_the_handle_limit() {
+        let mut slots = Handles::default();
+        for id in 4096..100_000 {
+            slots.mark(id);
+        }
+        assert!(!slots.low_space());
+        assert!(!slots.room_for(1));
+        let first = slots.reserve();
+        assert_eq!(first, 0);
+        slots.mark(first);
+        assert!(slots.low_space());
+        for expected in 1..4096 {
+            assert!(!slots.full());
+            assert_eq!(slots.reserve(), expected);
+        }
+        assert!(slots.full());
+    }
+
+    #[test]
     fn sweep_reuses_holes_across_full_words_in_guest_order() {
         let mut objects: Vec<_> = (0..200).map(|_| Object::empty_table()).collect();
         let mut slots = Handles::rebuild(&objects);

@@ -1,6 +1,7 @@
 use super::Audio;
 
 mod mixer_bench;
+mod synthesis;
 
 const ONE: i32 = 1 << 16;
 const SOUND: usize = 0x3200;

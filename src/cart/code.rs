@@ -197,6 +197,15 @@ mod tests {
     }
 
     #[test]
+    fn pxa_rejects_a_nul_before_the_last_declared_byte() {
+        // The same A, A, NUL stream as above, but the header promises four bytes.
+        assert_eq!(
+            decode(b"\0pxa\0\x04\0\x0b\x17\x05\x05"),
+            Err("premature PXA terminator")
+        );
+    }
+
+    #[test]
     fn pxa_combines_verbatim_extended_length_and_all_distance_widths() {
         // "ab", then distance 2 matches of lengths 11, 3 and 3.
         let block = b"\0pxa\0\x13\0\x13\x02\x20\x4c\x0c\xc0\xe1\x51\0\x20\0\0";

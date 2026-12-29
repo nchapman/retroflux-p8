@@ -1,3 +1,5 @@
+mod operations;
+
 use super::{Answer, Devices, Op, Program, Value, Vm};
 
 #[derive(Default)]

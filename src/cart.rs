@@ -50,3 +50,48 @@ impl Cart {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Cart;
+    use png::ColorType;
+
+    fn image(width: u32, height: u32, color: ColorType, animated: bool) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        let mut encoder = png::Encoder::new(&mut bytes, width, height);
+        encoder.set_color(color);
+        if animated {
+            encoder.set_animated(1, 0).unwrap();
+        }
+        let pixels = vec![1; (width * height) as usize * color.samples()];
+        encoder
+            .write_header()
+            .unwrap()
+            .write_image_data(&pixels)
+            .unwrap();
+        bytes
+    }
+
+    #[test]
+    fn only_static_cartridge_dimensions_are_accepted() {
+        assert!(Cart::load(&image(160, 205, ColorType::Rgba, false)).is_ok());
+        for (width, height, animated) in [(159, 205, false), (160, 206, false), (160, 205, true)] {
+            let bytes = image(width, height, ColorType::Rgba, animated);
+            assert_eq!(
+                Cart::load(&bytes).err(),
+                Some("expected a static 160x205 cartridge PNG")
+            );
+        }
+    }
+
+    #[test]
+    fn grayscale_pixels_cannot_supply_independent_rgb_bits() {
+        for color in [ColorType::Grayscale, ColorType::GrayscaleAlpha] {
+            let bytes = image(160, 205, color, false);
+            assert_eq!(
+                Cart::load(&bytes).err(),
+                Some("expected RGBA cartridge pixels")
+            );
+        }
+    }
+}

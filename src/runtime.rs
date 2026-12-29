@@ -369,9 +369,19 @@ impl Vm {
             }
             _ => None,
         };
-        // Initialization may scan the entire map or generate thousands of
-        // particles in one tick. Keep work finite even for non-yielding carts.
-        self.fuel = 24_000_000;
+        // Generating a map can cost over 83M fuel between loading screens.
+        // A flip inside _init suspends the root at the callback loop entry.
+        // Keep the smaller per-step limit for ordinary updates and draws.
+        let budget = if self
+            .frames
+            .first()
+            .is_some_and(|root| root.function == 0 && program.initializing(root.pc))
+        {
+            96_000_000
+        } else {
+            24_000_000
+        };
+        self.fuel = budget;
         while !self.frames.is_empty() {
             if self.free.full() {
                 self.collect()?;
@@ -403,7 +413,7 @@ impl Vm {
             }
         }
         #[cfg(feature = "profile")]
-        crate::profile::Counter::Fuel.add((24_000_000 - self.fuel) as u64);
+        crate::profile::Counter::Fuel.add((budget - self.fuel) as u64);
         if !matches!((wait, self.frames.as_slice()), (Some(pc), [frame])
             if frame.function == 0 && frame.pc == pc)
         {

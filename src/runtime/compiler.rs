@@ -94,6 +94,7 @@ pub(super) enum Op {
 }
 
 struct CallbackWait {
+    start: usize,
     after_draw: usize,
     before_update: usize,
 }
@@ -134,6 +135,14 @@ end
 "#;
 
 impl Program {
+    pub(super) fn initializing(&self, pc: usize) -> bool {
+        pc == 0
+            || self
+                .1
+                .as_ref()
+                .is_some_and(|callbacks| pc == callbacks.start)
+    }
+
     pub(super) fn wait_destination(&self, pc: usize) -> Option<usize> {
         let wait = self.1.as_ref()?;
         (pc == wait.after_draw).then_some(wait.before_update)
@@ -442,6 +451,7 @@ impl Compiler<'_> {
         // Only the loop back edge, _update60 lookup, branch and yield run
         // between these saved PCs. Keep that path free of guest mutations.
         CallbackWait {
+            start,
             after_draw,
             before_update,
         }

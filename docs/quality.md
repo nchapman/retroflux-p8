@@ -16,11 +16,14 @@ functions in context. Explain surprising timing constants with a regression
 test. For a fast path, compare against simple execution both inside its safe
 window and at the first event that must stop it.
 
-- `mise run coverage` reports native library and integration tests with
+- `mise run coverage` runs the native library and integration tests with
   default features. CI installs `cargo-llvm-cov` 0.9.1 and
-  `mise exec -- rustup component add llvm-tools-preview`. Inline tests
-  contribute to the total. Look for missed branches in image validation,
-  restore and device scheduling, not a target percentage.
+  `mise exec -- rustup component add llvm-tools-preview`. The minimums are
+  **95% lines**, **90% lines per file**, **98% functions** and **92% regions**.
+  Inline tests count. This does not measure the dynamic export or Python tools.
+  Use `mise exec -- cargo llvm-cov report --text` after a run to inspect gaps.
+  Test observable behavior, especially failed loads, restores and device
+  scheduling. A covered line does not establish PICO-8 compatibility.
 - `mise run audit` needs `cargo-deny` (tested with 0.22.3) and current
   RustSec data. It checks advisories, licenses, duplicate versions and
   sources, including development dependencies. Inspect warnings and review
@@ -38,7 +41,9 @@ window and at the first event that must stop it.
   and storage isolation.
 - The [export comparison](../tests/adapter/export.rs) is ignored by default.
   It builds and loads a fresh release library in a temporary directory.
-  Run it separately from a trusted checkout:
+  CI runs it on pushes and same-repository pull requests. Fork PRs still
+  build the export but don't dynamically load it. For those, review the
+  changes first and run the comparison from a trusted checkout before merging:
 
   ```sh
   mise exec -- cargo test --locked --release --test adapter -- --ignored

@@ -286,6 +286,10 @@ impl<F: FnMut(usize, u8, u8)> Console<'_, F> {
                 self.command = Some(Command::Stop);
                 return Ok(vec![]);
             }
+            // Desktop GIF recording is a host side effect, not a guest command.
+            "extcmd" if matches!(args.first(), Some(Value::Bytes(cmd)) if &cmd[..] == b"rec") => {
+                return Ok(vec![]);
+            }
             "printh" | "menuitem" | "serial" => return Ok(vec![]),
             "print" => {
                 let formatted;

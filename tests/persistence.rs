@@ -40,6 +40,41 @@ fn first_write() -> TestHost<Core> {
 }
 
 #[test]
+fn invalid_keys_do_not_claim_the_slot_and_a_second_key_cannot_replace_it() {
+    let key = "a9-_".repeat(16);
+    let source = format!(
+        r#"
+        assert(not cartdata())
+        assert(not cartdata(7))
+        assert(not cartdata(""))
+        assert(not cartdata("bad.key"))
+        assert(not cartdata("{key}x"))
+        local opened=cartdata("{key}")
+        assert(not cartdata("other"))
+        if opened then cls(dget(63)) else dset(63,8) end
+        flip()
+    "#
+    );
+    let mut first = load(source.as_bytes());
+    expect_color(&mut first, 2, EMPTY);
+    let saved = first.save_ram().unwrap();
+    let mut next = load(source.as_bytes());
+    next.restore_save_ram(&saved).unwrap();
+    expect_color(&mut next, 2, FIRST);
+    assert_eq!(next.save_ram().unwrap(), saved);
+}
+
+#[test]
+fn restoring_without_the_bound_save_clears_stale_guest_bytes() {
+    let state = first_write().capture_state().unwrap();
+    let mut fresh = load(CART);
+    let blank = fresh.save_ram().unwrap();
+    fresh.restore_state(&state).unwrap();
+    expect_color(&mut fresh, 1, EMPTY);
+    assert_eq!(fresh.save_ram().unwrap(), blank);
+}
+
+#[test]
 fn run_keeps_raw_save_bytes_but_requires_reopening_the_slot() {
     let mut host = load(
         br#"

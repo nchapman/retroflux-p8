@@ -1,8 +1,19 @@
 #[path = "../examples/support/mod.rs"]
 mod support;
 use native_retroflux_p8::Core;
-use retroflux_sdk::Content;
+use retroflux_sdk::{Content, Emulator};
 use retroflux_test_host::TestHost;
+
+#[test]
+fn sdk_rejects_missing_content_and_unknown_clock_settings() {
+    // Exercise the adapter itself, not the host's preflight checks.
+    assert!(Core::load(Content::None).is_err());
+    let png = support::cart(b"cls(8)");
+    let mut core = Core::load(Content::Bytes(&png)).unwrap();
+    assert!(core.set_option("pico_audio_clock", "fast").is_err());
+    assert!(core.set_option("unknown", "paced").is_err());
+    core.set_option("pico_audio_clock", "standard").unwrap();
+}
 
 #[test]
 fn music_fade_out_releases_on_the_next_elapsed_step() {
@@ -235,4 +246,44 @@ fn cartridge_load_then_init_then_first_thirty_hz_draw() {
         assert_eq!(&frame.data[2..4], &right.to_ne_bytes());
         assert_eq!(host.audio.samples().len(), audio);
     }
+}
+
+#[test]
+fn desktop_recording_request_does_not_interrupt_startup() {
+    let png = support::cart(b"function _init() extcmd('rec') cls(8) end");
+    let mut host = TestHost::<Core>::load(Content::Bytes(&png)).unwrap();
+    host.run_frames(2).unwrap();
+    assert_eq!(
+        &host.video.last_frame().unwrap().data[..2],
+        &0xf809_u16.to_ne_bytes()
+    );
+}
+
+#[test]
+fn initialization_can_scan_large_strings_after_a_loading_screen() {
+    let png = support::cart(
+        b"
+        function scan()
+            local data='a'
+            for i=1,14 do data=data..data end
+            local total=0
+            for i=1,#data do total+=#sub(data,i,i)+#sub(data,i,i) end
+            if total==#data*2 then cls(8) end
+        end
+        function _init() cls(1) flip() scan() end
+        function _update() scan() end",
+    );
+    let mut host = TestHost::<Core>::load(Content::Bytes(&png)).unwrap();
+    host.run_frames(3).unwrap();
+    assert_eq!(
+        &host.video.last_frame().unwrap().data[..2],
+        &0xf809_u16.to_ne_bytes()
+    );
+    // Once the callback loop starts, the same work exceeds the normal limit.
+    let error = host.run_frames(1).unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("guest instruction budget exceeded")
+    );
 }
