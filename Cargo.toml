@@ -3,14 +3,14 @@ members = ["libretro"]
 resolver = "3"
 
 [workspace.dependencies]
-retroflux-dsp = { git = "https://github.com/nchapman/retroflux.git", rev = "b6e28c7e5c8a34e2c0f70a4aa0071c7bad9da032" }
-retroflux-cpu = { git = "https://github.com/nchapman/retroflux.git", rev = "b6e28c7e5c8a34e2c0f70a4aa0071c7bad9da032" }
-retroflux-core = { git = "https://github.com/nchapman/retroflux.git", rev = "b6e28c7e5c8a34e2c0f70a4aa0071c7bad9da032" }
-retroflux-state = { git = "https://github.com/nchapman/retroflux.git", rev = "b6e28c7e5c8a34e2c0f70a4aa0071c7bad9da032" }
-retroflux-trace = { git = "https://github.com/nchapman/retroflux.git", rev = "b6e28c7e5c8a34e2c0f70a4aa0071c7bad9da032" }
-retroflux-libretro-export = { git = "https://github.com/nchapman/retroflux.git", rev = "b6e28c7e5c8a34e2c0f70a4aa0071c7bad9da032" }
-retroflux-sdk = { git = "https://github.com/nchapman/retroflux.git", rev = "b6e28c7e5c8a34e2c0f70a4aa0071c7bad9da032" }
-retroflux-test-host = { git = "https://github.com/nchapman/retroflux.git", rev = "b6e28c7e5c8a34e2c0f70a4aa0071c7bad9da032" }
+retroflux-dsp = { git = "https://github.com/nchapman/retroflux.git", rev = "9685e26ec49bc7ca65b957d2e7d945cc77246497" }
+retroflux-cpu = { git = "https://github.com/nchapman/retroflux.git", rev = "9685e26ec49bc7ca65b957d2e7d945cc77246497" }
+retroflux-core = { git = "https://github.com/nchapman/retroflux.git", rev = "9685e26ec49bc7ca65b957d2e7d945cc77246497" }
+retroflux-state = { git = "https://github.com/nchapman/retroflux.git", rev = "9685e26ec49bc7ca65b957d2e7d945cc77246497" }
+retroflux-trace = { git = "https://github.com/nchapman/retroflux.git", rev = "9685e26ec49bc7ca65b957d2e7d945cc77246497" }
+retroflux-libretro-export = { git = "https://github.com/nchapman/retroflux.git", rev = "9685e26ec49bc7ca65b957d2e7d945cc77246497" }
+retroflux-sdk = { git = "https://github.com/nchapman/retroflux.git", rev = "9685e26ec49bc7ca65b957d2e7d945cc77246497" }
+retroflux-test-host = { git = "https://github.com/nchapman/retroflux.git", rev = "9685e26ec49bc7ca65b957d2e7d945cc77246497" }
 
 [workspace.package]
 version = "0.1.1"
@@ -46,8 +46,8 @@ retroflux-sdk.workspace = true
 [dev-dependencies]
 stats_alloc = "0.1.10"
 retroflux-cpu = { workspace = true, features = ["record"] }
-retroflux-compare = { git = "https://github.com/nchapman/retroflux.git", rev = "b6e28c7e5c8a34e2c0f70a4aa0071c7bad9da032" }
-retroflux-libretro = { git = "https://github.com/nchapman/retroflux.git", rev = "b6e28c7e5c8a34e2c0f70a4aa0071c7bad9da032" }
+retroflux-compare = { git = "https://github.com/nchapman/retroflux.git", rev = "9685e26ec49bc7ca65b957d2e7d945cc77246497" }
+retroflux-libretro = { git = "https://github.com/nchapman/retroflux.git", rev = "9685e26ec49bc7ca65b957d2e7d945cc77246497" }
 tempfile = "3"
 retroflux-core.workspace = true
 retroflux-test-host.workspace = true

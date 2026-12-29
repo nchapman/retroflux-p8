@@ -59,10 +59,10 @@ mise run bench:native
 mise run bench:compare -- HEAD --pairs 4 --json
 ```
 
-This executes both revisions. Use Python 3, Git and tar on an idle machine.
-The [driver](../tools/bench_compare.py) builds the same current
-[probe](../examples/bench.rs) against the selected commit and worktree
-in separate release directories. It alternates order and reports the median
+This executes both revisions. Use Python 3.9+, Git and tar on an idle machine.
+Lab’s `bench-compare` builds the same current [probe](../examples/bench.rs)
+with `support/mod.rs` and `support/mixer.rs` against the selected commit
+and worktree in separate release directories. It alternates order and reports the median
 paired change (negative is faster). Each process warms up for 30 steps and
 times 600 more with counting sinks. A fresh, untimed pass digests AV
 configuration, frames, audio, final machine state and persistent memory.
@@ -186,15 +186,17 @@ mise run profile -- --case pico-frogger --first 301 --frames 240 --trials 5 --ou
 ```
 
 `--first` is a one-based SDK step from power-on, not a draw callback.
-The window must fit steps 1–3600 and, for `--case`, the verified recording.
+The window must fit steps 1–3600 and, for gameplay, the verified recording.
 `--frames` defaults to 120 generated steps or the rest of the recording.
-`--trials` defaults to three timing passes (1–20). The [driver](../tools/profile_run.py)
-runs the [probe](../examples/profile.rs) in two locked release builds:
+`--trials` defaults to three timing passes (1–64). The [P8 adapter](../tools/profile_workload.py)
+pipes one verified route or the generated draw fixture to Lab’s `profile capture`.
+This workload is private: never log or save it. Lab runs the [probe](../examples/profile.rs)
+in two locked release builds:
 
 - Without `profile`, measure only SDK steps with counting sinks. Loading,
   pre-roll, input decoding and verification are outside the reported times.
 - With `profile`, collect dense per-step work counters, never timing samples.
-  The driver checks the `cpu.dispatch` and `api.calls` totals against their
+  The probe checks the `cpu.dispatch` and `api.calls` totals against their
   distributions on every step. Select either counter to drill down in Lab.
 
 Each pass independently digests a fresh replay of the full route (for the
@@ -206,9 +208,18 @@ than the derived `report.json`:
 mise run lab -- profile explain --input target/profiles/draw/capture.json --counter cpu.dispatch
 ```
 
-Keep all three files private. Compare repeated runs on an idle machine;
-matching digests check repeatability, not official accuracy. Never enable
-`profile` in a normal export.
+Keep the whole directory private, including `report.md`. Add `--base HEAD`
+for paired timings against a trusted compatible revision (both execute native
+code). For stack samples with macOS `sample` or Linux `perf`, specify one
+`--case` and `--sample`. Increase `--repeat` if a short window yields no samples.
+For example, without games:
+
+```sh
+mise run profile -- --case draw --frames 600 --sample --repeat 500
+```
+
+Compare repeated runs on an idle machine; matching digests check repeatability,
+not official accuracy. Never enable `profile` in a normal export.
 
 ### Reading the counters
 

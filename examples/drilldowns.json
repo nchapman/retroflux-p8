@@ -1,0 +1,4 @@
+[
+  {"counter": "cpu.dispatch", "groups": ["cpu.op"]},
+  {"counter": "api.calls", "groups": ["api"]}
+]

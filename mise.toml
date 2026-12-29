@@ -52,12 +52,18 @@ description = "Capture release step timings and work counters, then render a pri
 run = '''
 python=python3
 if test -x .retroflux/oracle-env/bin/python; then python=.retroflux/oracle-env/bin/python; fi
-exec "$python" -B tools/profile_run.py "$@"
+# mise appends arguments to the final command. Forward them to both sides.
+capture() {
+  umask 077
+  "$python" -B tools/profile_workload.py "$@" |
+    sh tools/lab.sh profile capture --protocol positional --source examples/support/mod.rs --drilldowns examples/drilldowns.json "$@" --workload -
+}
+capture
 '''
 
 [tasks."bench:compare"]
 description = "Compare synthetic native frames against a trusted local Git revision"
-run = "python3 -B tools/bench_compare.py"
+run = "sh tools/lab.sh bench-compare --source examples/support/mod.rs --source examples/support/mixer.rs"
 
 [tasks.lint]
 depends = ["lock"]
@@ -91,5 +97,5 @@ run = [
     "cargo test --locked --features profile --example bench",
     "cargo test --locked --example profile",
     "cargo test --locked --features profile --example profile",
-    "python3 -B tools/test_profile_run.py",
+    "python3 -B tools/test_profile_workload.py",
 ]
