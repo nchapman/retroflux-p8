@@ -593,7 +593,7 @@ dependencies = [
 
 [[package]]
 name = "retroflux-p8"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "blake3",
  "miniz_oxide 0.9.1",
@@ -614,7 +614,7 @@ dependencies = [
 
 [[package]]
 name = "retroflux-p8-libretro"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "retroflux-libretro-export",
  "retroflux-p8",

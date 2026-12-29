@@ -15,7 +15,7 @@ Retroflux P8 is a Rust libretro core for playing PICO-8 cartridges.
    No BIOS or official player is required. Games and the official font are
    not included; the built-in font looks different.
 
-v0.1.1 includes Linux and Windows x86-64, macOS ARM64, Android ARM64
+v0.2.0 includes Linux and Windows x86-64, macOS ARM64, Android ARM64
 (`arm64-v8a`, API 24+, not an APK) and `linux-armv7`. The latter is for
 32-bit ARMv7 hard-float Linux frontends such as those on the Miyoo Mini,
 not x86 or Android. The release workflow checks the Android and Linux ARM
@@ -62,7 +62,7 @@ mise run build:export
 ```
 
 `build:export` builds the locked release workspace in `target/release/`
-(e.g. `libretroflux_p8_libretro.so` on Linux). `main` includes mixer and
+(e.g. `libretroflux_p8_libretro.so` on Linux). v0.2.0 includes mixer and
 pitch lookup changes since v0.1.1. To rebuild a release offline, use its
 vendored source archive and follow `REBUILD.txt`.
 
@@ -75,7 +75,7 @@ to return to the default.
 ## Verification
 
 **Public:** `mise run check` checks formatting, lints, builds documentation
-and runs tests with generated cartridges. The [Retroflux SDK](https://github.com/nchapman/retroflux/blob/b6e28c7e5c8a34e2c0f70a4aa0071c7bad9da032/CORE_SDK.md)
+and runs tests with generated cartridges. The [Retroflux SDK](https://github.com/nchapman/retroflux/blob/9685e26ec49bc7ca65b957d2e7d945cc77246497/CORE_SDK.md)
 and libretro export share [one machine](PLAN.md#architecture). Their
 [comparison is opt-in](docs/quality.md#cartridge-and-lifecycle-checks);
 neither CI nor `check` proves parity with the official player.
