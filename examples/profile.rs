@@ -1,7 +1,7 @@
 //! One release pass for Lab's profile capture. Never time a counter build.
 mod support;
 use native_retroflux_p8::{BUTTONS, Core};
-use retroflux_sdk::{Content, CoreError, Step};
+use retroflux_sdk::{Content, CoreError};
 use retroflux_test_host::profile as worker;
 use retroflux_test_host::{CountingHost, TestHost, bench, conformance::Frame};
 use serde_json::{Value, json};
@@ -22,44 +22,19 @@ fn input(mask: u8) -> Frame {
 
 fn measure(content: Content<'_>, route: &[Frame], skip: usize) -> Result<Value, CoreError> {
     let mut player = TestHost::<Core>::load_counting(content)?;
+    let (prefix, frames) = route.split_at(skip);
+    worker::advance(&mut player, prefix)?;
     #[cfg(not(feature = "profile"))]
-    let mut times = Vec::with_capacity(route.len() - skip);
+    return Ok(json!({"ns": worker::timings(&mut player, frames)?}));
     #[cfg(feature = "profile")]
-    let mut counters = std::collections::BTreeMap::<_, Vec<_>>::new();
-
-    for (i, mut frame) in route.iter().copied().enumerate() {
-        let (session, services) = player.parts_with_input(&mut frame);
-        let mut host = std::hint::black_box(services);
-        #[cfg(feature = "profile")]
-        if i == skip {
-            native_retroflux_p8::profile::take(); // Exclude load and pre-roll.
-        }
-        #[cfg(not(feature = "profile"))]
-        let start = std::time::Instant::now();
-        let step = session.step(&mut host)?;
-        #[cfg(not(feature = "profile"))]
-        let elapsed = start.elapsed();
-        if step != Step::Continue {
-            return Err(format!("unexpected shutdown at step {}", i + 1).into());
-        }
-        if i < skip {
-            continue;
-        }
-        #[cfg(not(feature = "profile"))]
-        times.push(elapsed.as_nanos().max(1));
-        #[cfg(feature = "profile")]
-        for (name, count) in checked_counts(native_retroflux_p8::profile::take())? {
-            let series = counters.entry(name).or_default();
-            if series.len() != i - skip {
-                return Err(format!("duplicate or missing counter {name}").into());
-            }
-            series.push(count);
-        }
+    {
+        use native_retroflux_p8::profile;
+        profile::take(); // Discard load and pre-roll.
+        let series = worker::counters(&mut player, frames, worker::MAX_CELLS, |session, host| {
+            Ok((session.step(host)?, checked_counts(profile::take())?))
+        })?;
+        Ok(json!({"counters": series}))
     }
-    #[cfg(feature = "profile")]
-    return Ok(json!({"counters": counters}));
-    #[cfg(not(feature = "profile"))]
-    Ok(json!({"ns": times}))
 }
 
 #[cfg(feature = "profile")]
@@ -141,21 +116,10 @@ fn sample_arguments_match_lab_protocol() {
     assert!(arguments(&args).is_err());
 }
 
-fn sample_step(player: &mut CountingHost<Core>, mut input: Frame) -> Result<(), CoreError> {
-    let (session, services) = player.parts_with_input(&mut input);
-    if session.step(&mut std::hint::black_box(services))? != Step::Continue {
-        return Err("unexpected shutdown during sampling".into());
-    }
-    Ok(())
-}
-
 // Lab recognizes this non-generic symbol even without a Rust demangler.
 #[inline(never)]
 fn profile_window(player: &mut CountingHost<Core>, frames: &[Frame]) -> Result<(), CoreError> {
-    for &frame in frames {
-        sample_step(player, frame)?;
-    }
-    Ok(())
+    std::hint::black_box(worker::advance(player, frames))
 }
 
 fn sample(
@@ -167,9 +131,7 @@ fn sample(
 ) -> Result<(), CoreError> {
     worker::sample(stdin, io::stdout().lock(), repeat, frames.len(), |_| {
         let mut player = TestHost::<Core>::load_counting(content)?;
-        for &frame in &frames[..skip] {
-            sample_step(&mut player, frame)?;
-        }
+        worker::advance(&mut player, &frames[..skip])?;
         profile_window(&mut player, &frames[skip..])
     })
 }
