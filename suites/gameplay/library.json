@@ -1,0 +1,79 @@
+{
+  "action-racer": {
+    "cart": "Action Racer.p8.png",
+    "checksum": "cdbd65e1723d8ffa029b0ef683f36869ed496e39bf55545008a6253dcf919711",
+    "trial_sha256": "73c0731c03cdb0a383a3be8a6da17eb1663198f47fd0266e6e2dbfb465262c93",
+    "frame": 126,
+    "event": "The red car has moved up the road from the bottom toward the green cross on its right."
+  },
+  "another-tetris": {
+    "cart": "Another Tetris.p8.png",
+    "checksum": "898c6bd7a846d02598516873379e977db114fa4e68fdbb2dbf926f1f6d6792d5",
+    "trial_sha256": "ec03cad1fbde7c6aaa619dd815a668754ec7fefc2cf3e63d8da2c535f66a5a4a",
+    "frame": 157,
+    "event": "The orange T is locked at the bottom and the purple bar is dropping vertically above it."
+  },
+  "arena-shooter": {
+    "cart": "Arena Shooter.p8.png",
+    "checksum": "850705bd5e6fd3916b73af7112009263d069a057c361f136850fd83770bf53ce",
+    "trial_sha256": "55c546afd1d709997a31e13c384248b08e6e8a0eea6e32567d13aa77bb76ca13",
+    "frame": 45,
+    "event": "The player has moved left from the center into the gap between two green blocks near the wall."
+  },
+  "frenetic-snake": {
+    "cart": "Frenetic Snake (v1.1).p8.png",
+    "checksum": "b6a0a5a4374a5064056bbbade11a305e579b419fddcc5fd1dc602632ab665ae7",
+    "trial_sha256": "3a48562b9e3e61b4b542d4f49a2a6a253706db70071a6f312de61ddf5775690e",
+    "frame": 35,
+    "event": "The snake has turned upward and is just below the row of cherries near the top."
+  },
+  "pico-dino": {
+    "cart": "Pico Dino.p8.png",
+    "checksum": "ed0789580f863e2885a3e1bdce4f29a662f0b76c01e99048f810239f5257d6f4",
+    "trial_sha256": "6abea6b7f2381844cb964648a846cdb735459fe9ff24016f272b4511c02baf5e",
+    "frame": 113,
+    "event": "The dinosaur is airborne over the cactus with a score of 56."
+  },
+  "pico-pong": {
+    "cart": "PICO PONG.p8.png",
+    "checksum": "e2e5d81e0ee4a2edef3201fd62da865ba19ab7a262f1a9fe29cbf60e18d42c2a",
+    "trial_sha256": "924f8d8566094326895e6af8efce7faf61cb466323dd8bc07f7d0d4e8857f531",
+    "frame": 158,
+    "event": "The left paddle has risen above midcourt as the served ball travels right toward the net."
+  },
+  "pico-racer": {
+    "cart": "Pico Racer.p8.png",
+    "checksum": "b3c347ce446acc39bf5cb182a262f40f55d69d856a1b4d3f6e0b3d4eea7bcfd7",
+    "trial_sha256": "3bd6c7408f0a7cba3e58ad780eeef9d1bed979aa7beec36e06ecd6a699578527",
+    "frame": 124,
+    "event": "After the countdown, the car accelerates down the straight to 98 kph and the timer drops to 44."
+  },
+  "shoot-stuff": {
+    "cart": "Shoot Stuff!.p8.png",
+    "checksum": "9c38b2a89db692969aa26b44b58cc17b8fc224f41a84c368691d4775537046f6",
+    "trial_sha256": "033201dd729f86a93a1a7e251ab19ab623d94bf218cffce336d46df946f1a917",
+    "frame": 110,
+    "event": "The character has crossed to the right edge while firing along the ground; ammo has fallen from 20 to 13."
+  },
+  "snake-plus": {
+    "cart": "Snake +.p8.png",
+    "checksum": "68aaf26c4cd596d3e16492184ffc0f619709784eab80d6ef254d5a5a4ca4b661",
+    "trial_sha256": "3315fa8a476a2a338805bec652bbcfe731a48fa498297d0162ebe3dbf1f28277",
+    "frame": 75,
+    "event": "The green snake has turned upward and climbed above the red food to its right."
+  },
+  "snaketris": {
+    "cart": "Snaketris.p8.png",
+    "checksum": "d291bcb3d31075264d00c8a3a690ec6f170f4d36f4e56d783949cdebc7fc41e3",
+    "trial_sha256": "733916aa4106b68f6a729745ed385512a878b0cd3ee5e0b024107a46271df9cf",
+    "frame": 30,
+    "event": "The green snake has turned left across the top of the well and reached the left wall above a cherry."
+  },
+  "space-invaders-remake": {
+    "cart": "Space Invaders Remake.p8.png",
+    "checksum": "43ad82079e3f220e4f0f76df7590b66da787320dd6aad69fae9d770f21b48b06",
+    "trial_sha256": "2d340c571184d226cae7e7c6f8379eb2fcd452264b752c10c90bdf0a57b3537d",
+    "frame": 36,
+    "event": "The cannon has moved right from the left edge while its green shot passes through the yellow formation."
+  }
+}

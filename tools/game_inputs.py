@@ -18,7 +18,24 @@ def unstable_cases():
 
 
 def routes():
-    name = 'suites/gameplay/inputs.json'
+    return manifest_routes('suites/gameplay/inputs.json')
+
+
+def library_routes():
+    cases = manifest_routes('suites/gameplay/library.json')
+    if cases.keys() & routes().keys():
+        raise ValueError('library case shadows a standard route')
+    for key, case in cases.items():
+        frame, event = case.get('frame'), case.get('event')
+        digest = case.get('trial_sha256')
+        if (type(frame) is not int or not 1 <= frame <= 3600
+                or not isinstance(event, str) or not event.strip()
+                or not isinstance(digest, str) or not re.fullmatch('[0-9a-f]{64}', digest)):
+            raise ValueError(f'invalid library review: {key}')
+    return cases
+
+
+def manifest_routes(name):
     manifest = ROOT / name
     data = manifest.read_bytes()
     pin = manifest.with_suffix('.sha256').read_text().split()
@@ -40,4 +57,4 @@ def routes():
 
 
 if __name__ == '__main__':
-    print(f'{len(routes())} gameplay input entries verified')
+    print(f'{len(routes())} standard and {len(library_routes())} library entries verified')

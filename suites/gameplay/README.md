@@ -18,6 +18,54 @@ set `RETROFLUX_LAB` to its executable path.
 See [official capture](../../docs/official-capture.md) for setup, commands
 and measurement limits. A valid input is not evidence of a matching replay.
 
+## Required library replays
+
+[The library manifest](library.json) is separate from the 25 standard
+inputs. Each entry pins the Lab checksum and the SHA-256 of the private
+`trial.json` (model, player, decisions and RGB hashes). Its event uses
+**one-based saved observations**, not 60 Hz host steps. With a 30 Hz
+callback, observation 36 is host step 72.
+
+Install the original PNG under its listed name, `route.rfr`, `trial.json`
+and `review.tiff` together in `.retroflux/gameplay/library/<id>/`.
+Use the reviewed bundle, not a new recording of the same game.
+`mise run doctor` checks those files without launching the player.
+`mise run verify` runs the baseline and **every** library entry, without
+a model or exclusions. To reproduce one case after private setup:
+
+```sh
+CASE=space-invaders-remake
+TRIAL=".retroflux/gameplay/library/$CASE"
+python -B tools/game_video.py --trial "$TRIAL" --host-steps
+python -B tools/game_audio.py --trial "$TRIAL" --case "$CASE" --full
+```
+
+Two fresh official captures must agree per channel. Video must also
+reproduce the saved observations. Compare all RGB565 host steps and
+complete paced PCM buffers from boot. Missing or unstable evidence blocks
+a pass. A repeatable difference stays in the gate. These checks compare
+the SDK, not the libretro export, physical input timing or save behavior.
+
+### First differences on the original SDK
+
+With SDK code at `fe6feee`, desktop 0.2.7 and the matching private font,
+the 11 routes had 9 exact video matches and 7 exact PCM matches. Use
+these case IDs in the commands above. Host steps start at 1; PCM sample
+indices start at 0. These are observations, **not** expected failures.
+
+| Case | Video | Paced PCM |
+| --- | --- | --- |
+| `arena-shooter` | Step 17, (59,61): `0000` → `194a`; 13 frames differ | Sample 4393: −138 → 0 |
+| `another-tetris` | Exact | Sample 48312: −1970 → 3522 |
+| `pico-pong` | Exact | Sample 48313: −202 → 0 |
+| `snake-plus` | Blocked | Blocked |
+
+For `snake-plus`, both SDK examples stop at guest function 7, instruction
+117: `dget called before cartdata()`. No SDK pixels or samples were compared.
+Two separate official video schedules agreed on all 240 steps and every
+reviewed draw. The two official PCM takes matched for all 87,840 samples.
+The other seven cases matched both channels.
+
 ## Collect a new visual trial
 
 Use `tools/official_playtest.py` for new routes. This is a separate adapter

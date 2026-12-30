@@ -29,6 +29,14 @@ jobs:
 
       - name: Verify gameplay input manifest
         run: python3 -B tools/game_inputs.py
+      - name: Test the reviewed library gate with generated recordings
+        run: |
+          python3 -m venv "$RUNNER_TEMP/oracle-env"
+          . "$RUNNER_TEMP/oracle-env/bin/activate"
+          python -m pip install --only-binary=:all: blake3 Pillow
+          # Build the pinned Lab outside the recording subprocess timeout.
+          mise exec -- sh tools/lab.sh recording --help
+          python -B -m unittest discover -s tools -p test_library.py
       - run: mise run check
       - name: Check native coverage floors
         run: |

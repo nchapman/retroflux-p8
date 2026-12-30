@@ -8,13 +8,17 @@ input recording. Keep the existing input pins and report coverage limits.
 
 On macOS, follow [private setup](#replay-an-existing-recording), set
 [`PICO_FONT`](../README.md#build-and-test) and install the frozen
-[standard inputs](../suites/gameplay/README.md).
+[standard inputs](../suites/gameplay/README.md) and
+[reviewed library trials](../suites/gameplay/README.md#required-library-replays).
 Run `mise run doctor` and `mise run verify` from the repository root.
 For a different install path append `-- --binary PATH` to each command.
 The runner checks the pinned executable digest, reports the font digest
-and verifies all 25 recording checksums and cart IDs before starting fresh captures. It stops
-on the first error or mismatch. The baseline covers Signal Run, all six
-PCM probes and the paced gameplay audio pilot, not the full 25-game goal.
+and verifies all 25 standard recording checksums and cart IDs. The baseline
+covers Signal Run, all six PCM probes and the paced gameplay audio pilot,
+not the full 25-game goal. After this preflight, a difference does not stop
+later comparisons. Every library case requires both video and audio; the
+runner prints separate counts. Exit 0 means exact, 1 means differences,
+and 2 means at least one check was blocked, even if others differed.
 
 ## Start with Signal Run
 

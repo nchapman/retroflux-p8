@@ -83,7 +83,9 @@ neither CI nor `check` proves parity with the official player.
 **Private:** Follow [official capture](docs/official-capture.md) on macOS
 with the [frozen inputs](suites/gameplay/README.md). Run `mise run doctor`,
 then `mise run verify` for Signal Run, six PCM probes and two seconds of
-Pico Frogger audio. This does not repeat the [25-game acceptance work](ROADMAP.md),
+Pico Frogger audio, plus full host video and paced PCM on the
+[reviewed library routes](suites/gameplay/README.md#required-library-replays).
+This does not repeat the [25-game acceptance work](ROADMAP.md),
 which records earlier results and outstanding listening reviews. Keep
 binaries, firmware, content, saves, recordings and credentials private.
 

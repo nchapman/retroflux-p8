@@ -17,7 +17,7 @@ import tempfile
 from PIL import Image
 
 from game_audio import trial_route
-from game_inputs import routes
+from game_inputs import library_routes, routes
 from gif_probe import verify_gif
 from official_playtest import TRIAL_PLAYERS, mask, screen_sequence
 import pico8_capture as pico
@@ -26,12 +26,14 @@ SIZE = 128
 FRAME_BYTES = SIZE * SIZE * 2
 
 
-def load_trial(folder):
+def load_trial(folder, *, expected_case=None):
     report = json.loads((folder / 'trial.json').read_text())
     if not isinstance(report, dict) or report.get('model') not in TRIAL_PLAYERS or report.get('player_sha256') != pico.PLAYER:
         raise ValueError('unexpected trial model or PICO-8 revision')
     case_id = report['case']
-    case = routes().get(case_id)
+    if expected_case is not None and case_id != expected_case:
+        raise ValueError('trial does not match expected library case')
+    case = routes().get(case_id) or library_routes().get(case_id)
     if not case:
         raise ValueError('unknown gameplay case')
     stride, hold = report['steps_per_update'], report['hold']
@@ -63,6 +65,9 @@ def load_trial(folder):
     gif = folder / ('review.tiff' if mode == 'screens' else 'review.gif')
     if pico.frame_hashes(gif, steps // stride) != report['rgb_sha256']:
         raise ValueError('official RGB frame hashes differ from trial')
+    if 'trial_sha256' in case and (mode != 'screens' or report.get('compact') is not None
+                                   or case['frame'] > steps // stride):
+        raise ValueError('expected a reviewed library event on a full screen trial')
     print(f'{case_id}: {steps} input steps at 60 Hz, recording {checksum}')
     print(f"{report['model']}, PICO-8 0.2.7 {pico.PLAYER}")
     return path, masks, stride, gif
@@ -103,17 +108,17 @@ def compare(gif, native, steps, stride):
     return frames - different, different, pixels, first
 
 
-def verify_steps(reviewed, boundaries, host, stride=2, *, gif_stack=None):
+def verify_steps(reviewed, boundaries, host, stride=2, *, gif_stack=None, binary=pico.DEFAULT):
     if len(boundaries) != stride * len(reviewed) or boundaries != host:
         raise ValueError('incomplete or inconsistent official host steps')
     if gif_stack is not None:
-        verify_gif(reviewed, gif_stack, stride)
+        verify_gif(reviewed, gif_stack, stride, binary)
     elif host[stride - 1::stride] != reviewed:
         raise ValueError('official host steps disagree with reviewed observations')
 
 
-def compare_steps(path, masks, gif, native, stride, compact=None):
-    if hashlib.sha256(pico.DEFAULT.read_bytes()).hexdigest() != pico.PLAYER:
+def compare_steps(path, masks, gif, native, stride, compact=None, *, binary=pico.DEFAULT):
+    if hashlib.sha256(binary.read_bytes()).hexdigest() != pico.PLAYER:
         raise ValueError('unexpected PICO-8 player revision')
     steps = len(masks)
     reviewed = pico.frame_hashes(gif, steps // stride)
@@ -132,7 +137,7 @@ def compare_steps(path, masks, gif, native, stride, compact=None):
                                host_steps=deferred if stride == 2 else None)
             else:
                 options = {'host_steps': deferred} if stride == 2 else {'screens': True}
-            if pico.capture(pico.DEFAULT, work, path.read_bytes(), masks.hex().encode(),
+            if pico.capture(binary, work, path.read_bytes(), masks.hex().encode(),
                             **options) != stride:
                 raise ValueError('unexpected official cadence')
             if compact == 2 and deferred is None:
@@ -143,7 +148,8 @@ def compare_steps(path, masks, gif, native, stride, compact=None):
             stack = work / 'steps.tiff'
             hashes, _ = screen_sequence(work / 'out', steps, stack)
             captures.append(hashes)
-        verify_steps(reviewed, *captures, stride, gif_stack=stack if gif.suffix == '.gif' else None)
+        verify_steps(reviewed, *captures, stride, binary=binary,
+                     gif_stack=stack if gif.suffix == '.gif' else None)
         print(f'Independent official screens agree: {steps}/{steps}, reviewed recording verified')
         return compare(stack, native, steps, 1)
 
@@ -151,6 +157,7 @@ def compare_steps(path, masks, gif, native, stride, compact=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--trial', type=Path, required=True, help='private official playtest directory')
+    parser.add_argument('--binary', type=Path, default=pico.DEFAULT, help='trusted PICO-8 executable')
     parser.add_argument('--host-steps', action='store_true',
                         help='cross-check every host step with independent official screenshots')
     args = parser.parse_args()
@@ -168,7 +175,8 @@ def main():
     native = subprocess.check_output(command, input=masks, cwd=pico.ROOT, timeout=600)
     if args.host_steps:
         compact = json.loads((args.trial / 'trial.json').read_text()).get('compact')
-        matched, different, pixels, first = compare_steps(path, masks, gif, native, stride, compact)
+        matched, different, pixels, first = compare_steps(
+            path, masks, gif, native, stride, compact, binary=args.binary.resolve(strict=True))
     else:
         matched, different, pixels, first = compare(gif, native, steps, stride)
     print(f'Observable RGB565 frames: {matched} matched, {different} differing, 0 blocked; '

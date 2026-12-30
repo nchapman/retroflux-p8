@@ -16,7 +16,7 @@ be1250 ff6c24 a8e72e 00b543 065ab5 754665 ff6e59 ff9d81
 '''.split()]
 
 
-def record_still(rgb, stride):
+def record_still(rgb, stride, binary=pico.DEFAULT):
     """Feed one lossless screen to the pinned player, not a GIF approximation."""
     pixels = [rgb[i:i + 3] for i in range(0, len(rgb), 3)]
     colors = sorted(set(pixels))
@@ -42,7 +42,7 @@ __gfx__
         (work / 'home').mkdir()
         (work / 'out').mkdir()
         (work / 'probe.p8').write_bytes(pico.instrument(source.encode(), b'00' * 24))
-        lines = pico.run(pico.DEFAULT, work, 'probe.p8', 10)
+        lines = pico.run(binary, work, 'probe.p8', 10)
         if f'retroflux:complete:{stride}'.encode() not in lines:
             raise ValueError('GIF recorder probe did not complete')
         with Image.open(work / 'out/probe_0.png') as screen:
@@ -51,7 +51,7 @@ __gfx__
         return pico.frame_hashes(work / 'out/probe_0.gif', 24 // stride)
 
 
-def verify_gif(reviewed, stack, stride):
+def verify_gif(reviewed, stack, stride, binary=pico.DEFAULT):
     # On a solid-color fixture the alternate palette changes the recorder's
     # first ten 60 Hz or six 30 Hz frames, not the screen. Test that entire
     # interval regardless of SDK output. Later RGB must match directly.
@@ -66,7 +66,7 @@ def verify_gif(reviewed, stack, stride):
             digest = hashlib.sha256(rgb).hexdigest()
             if i < opening:
                 if digest not in recordings:
-                    recordings[digest] = record_still(rgb, stride)
+                    recordings[digest] = record_still(rgb, stride, binary)
                 digest = recordings[digest][i]
             if digest != expected:
                 raise ValueError(f'official recorder disagrees with reviewed GIF at observation {i + 1}')

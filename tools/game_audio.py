@@ -1,4 +1,4 @@
-"""Compare two licensed PICO-8 runs and SDK audio on a frozen standard route.
+"""Compare two licensed PICO-8 runs and SDK audio on a frozen route.
 
 Default: two seconds from first sound. --full: all paced callbacks from boot.
 Exit 0 for both matches, 1 for differences, 2 for capture/input errors.
@@ -15,7 +15,7 @@ import tempfile
 import wave
 
 from audio_clock import BUFFER, record_paced
-from game_inputs import routes
+from game_inputs import library_routes, routes
 from audio_probe import read_pcm, record
 import pico8_capture as pico
 
@@ -34,14 +34,20 @@ def route(case_id, case, steps):
 
 
 def trial_route(folder, case_id, case, steps):
-    report = json.loads((folder / 'trial.json').read_text())
+    data = (folder / 'trial.json').read_bytes()
+    library = 'trial_sha256' in case
+    if library and hashlib.sha256(data).hexdigest() != case['trial_sha256']:
+        raise ValueError('trial differs from frozen library review')
+    report = json.loads(data)
     if not isinstance(report, dict) or report.get('case') != case_id:
         raise ValueError('trial does not match selected case')
-    path = STANDARD / 'roms' / case['cart']
+    path = (folder if library else STANDARD / 'roms') / case['cart']
     cart = path.read_bytes()
     inputs, checksum = pico.read_inputs(cart, folder / 'route.rfr', steps)
     if checksum != report.get('recording_checksum'):
         raise ValueError('recording differs from trial')
+    if library and checksum != case['checksum']:
+        raise ValueError('recording differs from frozen library route')
     return path, cart, inputs, checksum
 
 
@@ -183,6 +189,8 @@ def main():
     if args.full and hashlib.sha256(binary.read_bytes()).hexdigest() != pico.PLAYER:
         raise ValueError('unexpected PICO-8 revision')
     case = routes().get(args.case)
+    if not case and args.trial:
+        case = library_routes().get(args.case)
     if not case:
         parser.error('unknown gameplay case')
     compact = None

@@ -19,7 +19,7 @@ from PIL import Image
 
 import pico8_capture as pico
 from game_inputs import routes
-from official import PLAYER
+from pico8_capture import PLAYER
 
 MODEL = 'retroflux-decision'
 TRIAL_PLAYERS = (MODEL, 'muse-glimmer-1.5-30b')

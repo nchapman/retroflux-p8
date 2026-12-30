@@ -1,17 +1,16 @@
 # PICO-8
 
-Official PICO-8 0.2.7 is the sole correctness oracle. Use observable behavior
-from a licensed desktop app, not its internals. Keep one Rust machine behind
-the SDK and libretro export. See [PLAN.md](PLAN.md) for architecture and [ROADMAP.md](ROADMAP.md) for acceptance scope.
+Use licensed desktop PICO-8 0.2.7 as the sole correctness oracle. Keep one
+Rust machine behind the SDK and libretro export. See [PLAN.md](PLAN.md)
+and the [acceptance criteria](ROADMAP.md#gameplay-acceptance).
 
 ## Commands
 
-- `mise run check` runs public, ROM-free checks.
+- Run `mise run check` without `PICO_FONT` for public, ROM-free checks.
 - Follow [official capture](docs/official-capture.md) for private setup.
-  `mise run doctor` checks the player, font configuration and input pins.
-  `mise run verify` runs the measured official baseline, not every game.
-- Reuse [frozen gameplay inputs](suites/gameplay/README.md). Lab reads
-  recordings; replay needs no AI.
+  Run `mise run doctor` to check the player, font and frozen inputs, then
+  `mise run verify` for the baseline **and** [required library replays](suites/gameplay/README.md#required-library-replays).
+  Replaying needs Lab, not a model. This is not the full 25-game audit.
 
 ## Conventions
 
@@ -30,5 +29,6 @@ the SDK and libretro export. See [PLAN.md](PLAN.md) for architecture and [ROADMA
 
 - Observe only: no inspection of the official executable or process memory.
   Retain upstream attribution and file-specific licenses; don't copy code.
-- Keep ROMs, saves, captures, fonts, binaries, private paths, endpoints and
-  credentials out of Git. Only run trusted software and authorized carts.
+- Keep ROMs, saves, recordings, captures, fonts, binaries, private paths,
+  endpoints and credentials out of Git. Only run trusted software and
+  authorized carts.

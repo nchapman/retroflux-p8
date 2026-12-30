@@ -24,7 +24,7 @@ description = "Check the official app, font and frozen gameplay inputs without l
 run = ".retroflux/oracle-env/bin/python -B tools/official.py --doctor"
 
 [tasks.verify]
-description = "Compare Signal Run, six PCM probes and the gameplay audio pilot against official PICO-8"
+description = "Compare the baseline and reviewed library video and PCM against official PICO-8"
 run = ".retroflux/oracle-env/bin/python -B tools/official.py"
 
 [tasks.test]

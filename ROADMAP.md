@@ -91,8 +91,10 @@ establishes visual coverage and majority exact audio, not a listening verdict.
 
 Run `mise run check`, `mise run build:export`, `mise run doctor` and
 `mise run verify`. The automated official baseline covers Signal Run,
-six PCM probes and two seconds of Pico Frogger audio. Passing it is not
-full gameplay acceptance. Lifecycle checks are additional gates. Report the
+six PCM probes and two seconds of Pico Frogger audio. Verification also
+requires full host video and paced PCM for the separate
+[library routes](suites/gameplay/README.md#required-library-replays).
+Passing both is not full gameplay acceptance. Lifecycle checks are additional gates. Report the
 revision, recording checksums, separate video and audio counts (matched,
 differing and blocked), first differing frame or sample and a replay command.
 Never change pins, omit audio, patch a title or replace gameplay with scripted
