@@ -1,8 +1,8 @@
 use super::{BRANCHES, Core, Frame, STEPS, Witness, input};
 use retroflux_compare::{Channel, capture::Capture, difference, parity::Parity};
-use retroflux_core::SaveState;
 use retroflux_libretro::{Directories, LibretroCore, LibretroSession};
-use retroflux_sdk::{Content, CoreError, NativeSession};
+use retroflux_sdk::host::SaveState;
+use retroflux_sdk::{Content, CoreError, Load, NativeSession};
 use std::{
     env::consts::{DLL_PREFIX, DLL_SUFFIX},
     fs,
@@ -57,7 +57,7 @@ fn start(
         system: root.join("system"),
         save: root.join("save"),
     };
-    let native = NativeSession::<Core>::load_with_options(Content::Bytes(png), options)?;
+    let native = NativeSession::<Core>::load(Load::content(Content::Bytes(png)).options(options))?;
     let options = options
         .iter()
         .map(|&(k, v)| (k.to_owned(), v.to_owned()))
@@ -154,15 +154,19 @@ fn real_export_matches_sdk_across_branches_resets_and_reloads() -> Result<(), Co
     }
     let state = pair.checkpoint()?;
     let first = pair.battery()?;
-    // Compare the SDK continuation after rejection with an untouched export.
-    // The generic ABI loader ends its own session on any rejected restore.
-    let mut damaged = state.clone();
-    damaged[100] ^= 1;
-    assert!(pair.native.unserialize(&damaged).is_err());
-    assert!(pair.checkpoint()? == state);
-    assert_eq!(pair.battery()?, first);
     let first_video = pair.step(Frame::default())?.video.to_vec();
-    pair.step(Frame::default())?;
+    // Damage the checksummed payload before the next cartdata write. The
+    // uninterrupted step and the continuation must make the same live save.
+    pair.rejects_corruption(
+        |state| state[100] ^= 1,
+        |error| {
+            matches!(
+                error,
+                retroflux_libretro::CoreError::SaveState("retro_unserialize failed")
+            )
+        },
+        Frame::default(),
+    )?;
     let live_video = pair.step(Frame::default())?.video.to_vec();
     assert_ne!(first_video, live_video);
     let live = pair.battery()?;

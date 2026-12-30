@@ -75,7 +75,7 @@ to return to the default.
 ## Verification
 
 **Public:** `mise run check` checks formatting, lints, builds documentation
-and runs tests with generated cartridges. The [Retroflux SDK](https://github.com/nchapman/retroflux/blob/655818ac76ba708111c8a20aeb2397050bbb9985/CORE_SDK.md)
+and runs tests with generated cartridges. The [Retroflux SDK](https://github.com/nchapman/retroflux/blob/7a420b039e894439bbb07da92de230f6a24feb1a/CORE_SDK.md)
 and libretro export share [one machine](PLAN.md#architecture). Their
 [comparison is opt-in](docs/quality.md#cartridge-and-lifecycle-checks);
 neither CI nor `check` proves parity with the official player.

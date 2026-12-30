@@ -1,6 +1,6 @@
 //! Replay one byte of digital P1 input per host step and emit mono s16le PCM.
 use native_retroflux_p8::{BUTTONS, Core};
-use retroflux_sdk::Content;
+use retroflux_sdk::{Content, Load};
 use retroflux_test_host::TestHost;
 use std::io::{self, Read, Write};
 
@@ -17,7 +17,7 @@ fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         None => &[],
         _ => return Err("expected --paced or no clock flag".into()),
     };
-    let mut host = TestHost::<Core>::load_with_options(Content::Bytes(&png), options)?;
+    let mut host = TestHost::<Core>::load(Load::content(Content::Bytes(&png)).options(options))?;
     // The capture wrapper consumes mask 1 on the first callback, not
     // during the SDK's initial BIOS step.
     if !options.is_empty() {

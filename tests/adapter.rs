@@ -10,8 +10,7 @@ use retroflux_compare::{
     capture::{Capture, Output},
     parity::{Frame, buttons},
 };
-use retroflux_core::{Button, SaveState, Session, Step};
-use retroflux_sdk::{Content, NativeSession};
+use retroflux_sdk::{Button, Content, Load, NativeSession, Step, host::SaveState};
 
 // Cold load, queued VM, then both audio phases with a suspended guest and
 // a looping square wave. Leave a nonempty continuation after every branch.
@@ -82,7 +81,8 @@ impl Witness {
     fn configured(background: u8, options: &'static [(&str, &str)]) -> Self {
         let png = cartridge(background);
         let mut session =
-            NativeSession::<Core>::load_with_options(Content::Bytes(&png), options).unwrap();
+            NativeSession::<Core>::load(Load::content(Content::Bytes(&png)).options(options))
+                .unwrap();
         let mut capture = Capture::default();
         let mut states = vec![];
         let mut frames = vec![];

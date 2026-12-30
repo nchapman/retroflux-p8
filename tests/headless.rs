@@ -251,8 +251,10 @@ fn wrong_cart_and_corruption_leave_continuation_intact() {
     host.run_frames(2).unwrap();
     let state = host.capture_state().unwrap();
     // SDK session errors are terminal. Check atomicity directly on the core.
-    use retroflux_sdk::Emulator;
-    let mut core = Core::load(Content::Bytes(&support::cart(DRAW))).unwrap();
+    use retroflux_sdk::{Emulator, Load};
+    let mut core = Load::content(Content::Bytes(&support::cart(DRAW)))
+        .build::<Core>()
+        .unwrap();
     core.unserialize(&state).unwrap();
     let mut damaged = state.clone();
     damaged[200] ^= 1;
@@ -1038,30 +1040,25 @@ fn counts_guest_updates_separately_from_host_calls() {
 #[cfg(feature = "diagnostics")]
 #[test]
 fn watch_observes_the_actual_packed_framebuffer_write() {
-    use retroflux_core::Host;
-    use retroflux_sdk::{Location, NativeSession};
+    use retroflux_sdk::Location;
     use retroflux_trace::watch::Watch;
-    let png = support::cart(DRAW);
-    let mut observed = NativeSession::<Core>::load(Content::Bytes(&png)).unwrap();
-    let mut sinks = load(DRAW);
+    let mut observed = load(DRAW);
     let mut watch = Watch::new(Location {
         region: "ram",
         offset: 0x6000,
     });
-    let mut host = Host {
-        input: &mut sinks.input,
-        video: &mut sinks.video,
-        audio: &mut sinks.audio,
-        av: &mut sinks.av,
-    };
+    let (session, mut host) = observed.parts();
     for _ in 0..3 {
-        observed.step_observed(&mut host, &mut watch).unwrap();
+        session.step_observed(&mut host, &mut watch).unwrap();
     }
     let store = watch.last_change().unwrap();
     assert_eq!((store.frame, store.before, store.after), (3, 0x88, 0x78));
-    let pixels = sinks.video.last_frame().unwrap().data.to_vec();
-    sinks.run_frames(3).unwrap();
-    assert_eq!(sinks.video.last_frame().unwrap().data, pixels);
+    let mut plain = load(DRAW);
+    plain.run_frames(3).unwrap();
+    assert_eq!(
+        plain.video.last_frame().unwrap().data,
+        observed.video.last_frame().unwrap().data
+    );
 }
 
 #[test]

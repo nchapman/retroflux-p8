@@ -12,21 +12,19 @@ mod syntax;
 
 use machine::{Machine, SIZE};
 use retroflux_sdk::{
-    AvInfo, Content, Control, CoreError, CoreInfo, Device, Emulator, FrameContext, Geometry,
-    Pixels, Step,
+    AvInfo, Button, Control, CoreError, CoreInfo, CoreOption, Emulator, FrameContext, Geometry,
+    LoadConfig, LoadContent, PixelFormat, Pixels, Step, Video,
 };
 
 /// Each joypad in guest bit order: left, right, up, down, O, X.
-pub const BUTTONS: [Control; 6] = {
-    const fn joy(id: u32) -> Control {
-        Control {
-            device: Device::Joypad,
-            index: 0,
-            id,
-        }
-    }
-    [joy(6), joy(7), joy(4), joy(5), joy(0), joy(8)]
-};
+pub const BUTTONS: [Control; 6] = [
+    Button::Left.control(),
+    Button::Right.control(),
+    Button::Up.control(),
+    Button::Down.control(),
+    Button::B.control(),
+    Button::A.control(),
+];
 
 /// One cartridge, guest program and address space per session.
 pub struct Core(Machine);
@@ -71,27 +69,21 @@ impl Core {
             self.0.audio(&mut buffer);
             frame.write_audio_pairs(&buffer)?;
         }
-        frame.present(Pixels::Rgb565(&self.0.pixels()));
+        frame.present(Pixels::Rgb565(&self.0.pixels()))?;
         Ok(Step::Continue)
     }
 }
 
 impl Emulator for Core {
-    const OPTIONS: &'static [retroflux_sdk::CoreOption] = &[retroflux_sdk::CoreOption {
-        key: "pico_audio_clock",
-        description: "Audio callback clock",
-        default: "standard",
-        values: &["standard", "paced"],
-    }];
-    const STARTUP_ONLY_OPTIONS: &'static [&'static str] = &["pico_audio_clock"];
-    fn set_option(&mut self, key: &str, value: &str) -> Result<(), CoreError> {
-        self.0.paced = match (key, value) {
-            ("pico_audio_clock", "standard") => false,
-            ("pico_audio_clock", "paced") => true,
-            _ => return Err("unsupported clock".into()),
-        };
-        Ok(())
-    }
+    const VIDEO: Video = Video::software(PixelFormat::Rgb565);
+    const OPTIONS: &'static [CoreOption] = &[CoreOption::new(
+        "pico_audio_clock",
+        "Audio callback clock (restart required)",
+        "standard",
+        &["standard", "paced"],
+    )
+    .startup_only()];
+
     // Machine::restore validates into temporaries before replacing live state.
     const ATOMIC_RESTORE: bool = true;
     const STATE_BYTES: usize = machine::STATE_BYTES;
@@ -108,11 +100,13 @@ impl Emulator for Core {
         extensions: &["png"],
         supports_no_content: false,
     };
-    fn load(content: Content<'_>) -> Result<Self, CoreError> {
-        let Content::Bytes(bytes) = content else {
+    fn load(content: LoadContent<'_>, config: LoadConfig<'_>) -> Result<Self, CoreError> {
+        let LoadContent::Bytes(bytes) = content else {
             return Err("expected a .p8.png cartridge".into());
         };
-        Ok(Self(Machine::new(bytes)?))
+        let mut machine = Machine::new(bytes)?;
+        machine.paced = config.option("pico_audio_clock") == Some("paced");
+        Ok(Self(machine))
     }
     fn av_info(&self) -> AvInfo {
         AvInfo {
@@ -128,8 +122,9 @@ impl Emulator for Core {
     fn run_frame(&mut self, frame: &mut FrameContext<'_>) -> Result<Step, CoreError> {
         self.run(frame, |_, _, _| {})
     }
-    fn reset(&mut self) {
+    fn reset(&mut self) -> Result<(), CoreError> {
         self.0.reset();
+        Ok(())
     }
 }
 

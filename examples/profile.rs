@@ -1,11 +1,11 @@
 //! One release pass for Lab's profile capture. Never time a counter build.
 mod support;
 use native_retroflux_p8::{BUTTONS, Core};
-use retroflux_core::{Host, Session};
-use retroflux_sdk::{Content, CoreError, NativeSession, Step};
-use retroflux_test_host::{AudioCount, LatestAv, VideoCount, bench, conformance::Frame};
+use retroflux_sdk::{Content, CoreError, Step};
+use retroflux_test_host::profile as worker;
+use retroflux_test_host::{CountingHost, TestHost, bench, conformance::Frame};
 use serde_json::{Value, json};
-use std::io::{self, BufRead, Read, Write};
+use std::io::{self, BufRead};
 
 const LIMIT: usize = 3600;
 
@@ -21,22 +21,15 @@ fn input(mask: u8) -> Frame {
 }
 
 fn measure(content: Content<'_>, route: &[Frame], skip: usize) -> Result<Value, CoreError> {
-    let mut session = NativeSession::<Core>::load(content)?;
-    let mut video = VideoCount::default();
-    let mut audio = AudioCount::default();
-    let mut av = LatestAv::default();
+    let mut player = TestHost::<Core>::load_counting(content)?;
     #[cfg(not(feature = "profile"))]
     let mut times = Vec::with_capacity(route.len() - skip);
     #[cfg(feature = "profile")]
     let mut counters = std::collections::BTreeMap::<_, Vec<_>>::new();
 
     for (i, mut frame) in route.iter().copied().enumerate() {
-        let mut host = std::hint::black_box(Host {
-            input: &mut frame,
-            video: &mut video,
-            audio: &mut audio,
-            av: &mut av,
-        });
+        let (session, services) = player.parts_with_input(&mut frame);
+        let mut host = std::hint::black_box(services);
         #[cfg(feature = "profile")]
         if i == skip {
             native_retroflux_p8::profile::take(); // Exclude load and pre-roll.
@@ -131,31 +124,7 @@ impl Route {
 
 // Lab uses positional windows for ordinary passes and a two-line handshake for sampling.
 fn arguments(args: &[&str]) -> Result<(usize, Option<usize>, Option<usize>), CoreError> {
-    match args {
-        [first] => Ok((first.parse()?, None, None)),
-        [first, frames] => Ok((first.parse()?, Some(frames.parse()?), None)),
-        [
-            "--mode",
-            "sample",
-            "--first",
-            first,
-            "--repeat",
-            repeat,
-            rest @ ..,
-        ] if !cfg!(feature = "profile") => {
-            let frames = match rest {
-                [] => None,
-                ["--frames", n] => Some(n.parse()?),
-                _ => return Err("expected optional --frames N".into()),
-            };
-            let repeat = repeat.parse()?;
-            if !(1..=1000).contains(&repeat) {
-                return Err("expected 1-1000 sample repetitions".into());
-            }
-            Ok((first.parse()?, frames, Some(repeat)))
-        }
-        _ => Err("expected FIRST [FRAMES] or Lab sample arguments".into()),
-    }
+    worker::positional(args, cfg!(feature = "profile"))
 }
 
 #[test]
@@ -172,33 +141,19 @@ fn sample_arguments_match_lab_protocol() {
     assert!(arguments(&args).is_err());
 }
 
-struct Player {
-    session: NativeSession<Core>,
-    video: VideoCount,
-    audio: AudioCount,
-    av: LatestAv,
-}
-
-impl Player {
-    fn step(&mut self, mut input: Frame) -> Result<(), CoreError> {
-        let mut host = std::hint::black_box(Host {
-            input: &mut input,
-            video: &mut self.video,
-            audio: &mut self.audio,
-            av: &mut self.av,
-        });
-        if self.session.step(&mut host)? != Step::Continue {
-            return Err("unexpected shutdown during sampling".into());
-        }
-        Ok(())
+fn sample_step(player: &mut CountingHost<Core>, mut input: Frame) -> Result<(), CoreError> {
+    let (session, services) = player.parts_with_input(&mut input);
+    if session.step(&mut std::hint::black_box(services))? != Step::Continue {
+        return Err("unexpected shutdown during sampling".into());
     }
+    Ok(())
 }
 
 // Lab recognizes this non-generic symbol even without a Rust demangler.
 #[inline(never)]
-fn profile_window(player: &mut Player, frames: &[Frame]) -> Result<(), CoreError> {
+fn profile_window(player: &mut CountingHost<Core>, frames: &[Frame]) -> Result<(), CoreError> {
     for &frame in frames {
-        player.step(frame)?;
+        sample_step(player, frame)?;
     }
     Ok(())
 }
@@ -210,36 +165,20 @@ fn sample(
     skip: usize,
     repeat: usize,
 ) -> Result<(), CoreError> {
-    println!("READY");
-    io::stdout().flush()?;
-    if stdin.fill_buf()?.first() != Some(&b'\n') {
-        return Err("missing sampler acknowledgement".into());
-    }
-    for _ in 0..repeat {
-        let mut player = Player {
-            session: NativeSession::<Core>::load(content)?,
-            video: VideoCount::default(),
-            audio: AudioCount::default(),
-            av: LatestAv::default(),
-        };
+    worker::sample(stdin, io::stdout().lock(), repeat, frames.len(), |_| {
+        let mut player = TestHost::<Core>::load_counting(content)?;
         for &frame in &frames[..skip] {
-            player.step(frame)?;
+            sample_step(&mut player, frame)?;
         }
-        profile_window(&mut player, &frames[skip..])?;
-    }
-    println!("DONE");
-    Ok(())
+        profile_window(&mut player, &frames[skip..])
+    })
 }
 
 fn main() -> Result<(), CoreError> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let (first, frames, repeat) = arguments(&args.iter().map(String::as_str).collect::<Vec<_>>())?;
     let mut stdin = io::stdin().lock();
-    let mut line = Vec::new();
-    stdin.by_ref().take(64 << 10).read_until(b'\n', &mut line)?;
-    if line.last() != Some(&b'\n') {
-        return Err("expected one bounded workload line".into());
-    }
+    let line = worker::workload_line(&mut stdin, (64 << 10) - 1)?;
     let Workload {
         project,
         cases: [case],
@@ -248,14 +187,7 @@ fn main() -> Result<(), CoreError> {
         return Err("wrong workload project".into());
     }
     let (cart, route) = case.load()?;
-    let skip = first.checked_sub(1).ok_or("first must be positive")?;
-    let end = match frames {
-        Some(n) => skip.checked_add(n).ok_or("window overflow")?,
-        None => route.len(),
-    };
-    if skip >= end || end > route.len() {
-        return Err("window outside route".into());
-    }
+    let std::ops::Range { start: skip, end } = worker::window(first, frames, route.len())?;
     let content = Content::Bytes(&cart);
     if let Some(repeat) = repeat {
         return sample(&mut stdin, content, &route[..end], skip, repeat);
@@ -274,7 +206,7 @@ fn main() -> Result<(), CoreError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use retroflux_core::InputSource;
+    use retroflux_sdk::host::InputSource;
 
     #[cfg(feature = "profile")]
     #[test]

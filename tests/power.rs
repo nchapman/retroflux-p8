@@ -1,18 +1,34 @@
 #[path = "../examples/support/mod.rs"]
 mod support;
 use native_retroflux_p8::Core;
-use retroflux_sdk::{Content, Emulator};
+use retroflux_sdk::{Content, Load};
 use retroflux_test_host::TestHost;
 
 #[test]
 fn sdk_rejects_missing_content_and_unknown_clock_settings() {
-    // Exercise the adapter itself, not the host's preflight checks.
-    assert!(Core::load(Content::None).is_err());
+    let error = TestHost::<Core>::load(Content::None)
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(error.contains(".png"), "{error}");
+    // Empty bytes are real content: the cartridge parser must reject them.
+    assert!(Load::content(Content::Bytes(&[])).build::<Core>().is_err());
     let png = support::cart(b"cls(8)");
-    let mut core = Core::load(Content::Bytes(&png)).unwrap();
-    assert!(core.set_option("pico_audio_clock", "fast").is_err());
-    assert!(core.set_option("unknown", "paced").is_err());
-    core.set_option("pico_audio_clock", "standard").unwrap();
+    let load = Load::content(Content::Bytes(&png));
+    assert!(TestHost::<Core>::load(load.options(&[("pico_audio_clock", "fast")])).is_err());
+    assert!(TestHost::<Core>::load(load.options(&[("unknown", "paced")])).is_err());
+    let mut host = paced(&png);
+    assert!(
+        host.session_mut()
+            .set_option("pico_audio_clock", "standard")
+            .is_err()
+    );
+    host.run_frames(1).unwrap();
+}
+
+fn paced(png: &[u8]) -> TestHost<Core> {
+    let load = Load::content(Content::Bytes(png)).options(&[("pico_audio_clock", "paced")]);
+    TestHost::load(load).unwrap()
 }
 
 #[test]
@@ -34,11 +50,7 @@ fn music_fade_out_releases_on_the_next_elapsed_step() {
             )
             .as_bytes(),
         );
-        let mut host = TestHost::<Core>::load_with_options(
-            Content::Bytes(&png),
-            &[("pico_audio_clock", "paced")],
-        )
-        .unwrap();
+        let mut host = paced(&png);
         host.run_frames(1 + 30).unwrap();
         let samples = host.audio.samples();
         assert_eq!(samples.len(), 10980);
@@ -73,9 +85,7 @@ fn music_fade_in_scales_noise_before_crossfading_ticks() {
         function _update60() end
         function _draw() end",
     );
-    let mut host =
-        TestHost::<Core>::load_with_options(Content::Bytes(&png), &[("pico_audio_clock", "paced")])
-            .unwrap();
+    let mut host = paced(&png);
     host.run_frames(1 + 12).unwrap();
     let samples = host.audio.samples();
     assert_eq!(
@@ -105,11 +115,7 @@ fn music_fade_in_counts_steps_before_the_desktop_callback() {
             )
             .as_bytes(),
         );
-        let mut host = TestHost::<Core>::load_with_options(
-            Content::Bytes(&png),
-            &[("pico_audio_clock", "paced")],
-        )
-        .unwrap();
+        let mut host = paced(&png);
         host.run_frames(1 + 12).unwrap();
         let samples = host.audio.samples();
         assert_eq!(samples.len(), 4392);
@@ -145,9 +151,7 @@ fn paced_audio_applies_commands_before_the_next_desktop_buffer() {
         end
         function _draw() cls(1) end",
     );
-    let mut host =
-        TestHost::<Core>::load_with_options(Content::Bytes(&png), &[("pico_audio_clock", "paced")])
-            .unwrap();
+    let mut host = paced(&png);
     host.run_frames(6).unwrap();
     assert!(host.audio.samples().is_empty());
     host.run_frames(7).unwrap();
@@ -178,9 +182,7 @@ fn paced_audio_includes_the_catch_up_update_after_a_missed_sixty_hz_draw() {
             if n==5 then for i=1,100 do cls(i) end end
         end",
     );
-    let mut host =
-        TestHost::<Core>::load_with_options(Content::Bytes(&png), &[("pico_audio_clock", "paced")])
-            .unwrap();
+    let mut host = paced(&png);
     host.run_frames(1 + 12).unwrap();
     let samples = host.audio.samples();
     assert_eq!(samples.len(), 4392);
@@ -207,9 +209,7 @@ fn paced_audio_waits_for_the_thirty_hz_update_when_due_between_steps() {
         end
         function _draw() end",
     );
-    let mut host =
-        TestHost::<Core>::load_with_options(Content::Bytes(&png), &[("pico_audio_clock", "paced")])
-            .unwrap();
+    let mut host = paced(&png);
     host.run_frames(1 + 245).unwrap();
     assert_eq!(host.audio.samples().len(), 87840);
     let checkpoint = host.capture_state().unwrap();
@@ -220,9 +220,7 @@ fn paced_audio_waits_for_the_thirty_hz_update_when_due_between_steps() {
         [87840, 87841, 87842, 87843, 87844, 87845].map(|i| samples[i].left),
         [0, -125, -251, -377, -503, -629]
     );
-    let mut branch =
-        TestHost::<Core>::load_with_options(Content::Bytes(&png), &[("pico_audio_clock", "paced")])
-            .unwrap();
+    let mut branch = paced(&png);
     branch.restore_state(&checkpoint).unwrap();
     branch.run_frames(1).unwrap();
     assert_eq!(branch.audio.samples(), &samples[87840..]);
