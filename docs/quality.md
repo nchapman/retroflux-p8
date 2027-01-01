@@ -233,7 +233,7 @@ VM matches compiled Rust operations directly. `cpu.dispatch` counts those
 fetches, partitioned by `dist.cpu.op.*`. A fused handler that consumes extra
 slots counts once. An operation handed to the slow path isn't counted twice.
 `cpu.cycles` counts estimated guest cycle charges (including device work),
-not physical CPU cycles. The [CPU toolkit](https://github.com/nchapman/retroflux/tree/b6e28c7e5c8a34e2c0f70a4aa0071c7bad9da032/crates/retroflux-cpu)
+not physical CPU cycles. The [CPU toolkit](https://github.com/nchapman/retroflux-sdk/tree/d8d51d9d1b6ef8e4c197e51a0093dd13b701de80/crates/retroflux-cpu)
 provides word arithmetic for the two RNG registers. Tests replay its recorded
 expression against wider arithmetic; no symbolic recording runs in production.
 
@@ -267,5 +267,5 @@ expression against wider arithmetic; no symbolic recording runs in production.
 - The native benchmark uses generated draw, SFX and music callbacks. For
   recorded gameplay, use [profiling with `--case`](#profiling-without-release-overhead).
   The benchmark has no `--workload` option. If adding one, use the
-  [bounded reader](https://github.com/nchapman/retroflux/blob/b6e28c7e5c8a34e2c0f70a4aa0071c7bad9da032/docs/native-workloads.md)
+  [bounded reader](https://github.com/nchapman/retroflux-sdk/blob/d8d51d9d1b6ef8e4c197e51a0093dd13b701de80/docs/native-workloads.md)
   and a bounded ZIP resolver matching Lab. Never commit workload JSON.
