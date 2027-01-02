@@ -6,6 +6,9 @@ unmaintained = "all"
 include-dev = true
 allow = ["MIT", "Apache-2.0", "ISC", "Zlib", "BSD-2-Clause", "BSD-3-Clause", "Unicode-3.0"]
 exceptions = [
+    # Archive codecs for the retroflux-libretro dev dependency only.
+    { crate = "libbz2-rs-sys@0.2.8", allow = ["bzip2-1.0.6"] },
+    { crate = "ppmd-rust@1.6.0", allow = ["MIT-0"] },
     { crate = "triple_buffer", allow = ["MPL-2.0"] },
 ]
 
